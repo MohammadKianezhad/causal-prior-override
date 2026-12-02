@@ -4,7 +4,7 @@ Code, data and results for an oracle-graded benchmark that tests whether large l
 reason from a causal structure given in the prompt, or fall back on the causal beliefs they learned
 in pre-training.
 
-**Technical report:** [paper/report.pdf](paper/report.pdf)
+**Technical report:** [technical-report/report.pdf](technical-report/report.pdf)
 
 ## Overview
 
@@ -47,10 +47,10 @@ The reported run contains 14,184 scored responses (7,092 per model).
   gap in place.
 
 <p align="center">
-  <img src="paper/figures/fig2_structure_difficulty.png" width="62%" alt="Accuracy by causal structure for both models">
+  <img src="technical-report/figures/fig2_structure_difficulty.png" width="62%" alt="Accuracy by causal structure for both models">
 </p>
 <p align="center">
-  <img src="paper/figures/cond_prior_reliance.png" width="80%" alt="Prior reliance on contradicted worlds and the nonsense-naming effect">
+  <img src="technical-report/figures/cond_prior_reliance.png" width="80%" alt="Prior reliance on contradicted worlds and the nonsense-naming effect">
 </p>
 
 ## Installation
@@ -143,7 +143,7 @@ data/
   groundings.yaml          132 curated groundings across the nine motifs
   sources/                 configurations for the bnlearn and random-DAG sources
 results/                 scored responses of the reported run and summary files
-paper/                   technical report (LaTeX source, figures, PDF)
+technical-report/        LaTeX source, figures and PDF of the report
 tests/                   unit tests for the oracle, operators, generator, scoring and analysis
 ```
 

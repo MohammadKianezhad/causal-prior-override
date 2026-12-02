@@ -42,9 +42,9 @@ results/*
 !results/tables.md
 
 # LaTeX build files
-paper/*.aux
-paper/*.log
-paper/*.blg
-paper/*.bbl
-paper/*.out
-paper/main.pdf
+technical-report/*.aux
+technical-report/*.log
+technical-report/*.blg
+technical-report/*.bbl
+technical-report/*.out
+technical-report/main.pdf
