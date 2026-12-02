@@ -1,0 +1,39 @@
+cff-version: 1.2.0
+message: "If you use this benchmark or code, please cite the technical report."
+title: "Probing Causal Reasoning in Large Language Models Under Contradictory In-Context Evidence"
+type: software
+license: MIT
+repository-code: "https://github.com/MohammadKianezhad/causal-prior-override"
+authors:
+  - family-names: Kianezhad
+    given-names: Mohammad
+    affiliation: "University of California San Diego"
+  - family-names: Iyer
+    given-names: Aditya
+  - family-names: Jain
+    given-names: Manas
+  - family-names: Freeman
+    given-names: Diana
+  - family-names: Wang
+    given-names: Boyang
+  - family-names: Testini
+    given-names: Dante
+preferred-citation:
+  type: report
+  title: "Probing Causal Reasoning in Large Language Models Under Contradictory In-Context Evidence"
+  institution:
+    name: "University of California San Diego"
+  year: 2026
+  authors:
+    - family-names: Kianezhad
+      given-names: Mohammad
+    - family-names: Iyer
+      given-names: Aditya
+    - family-names: Jain
+      given-names: Manas
+    - family-names: Freeman
+      given-names: Diana
+    - family-names: Wang
+      given-names: Boyang
+    - family-names: Testini
+      given-names: Dante

@@ -1,0 +1,23 @@
+# =============================================================================
+# Synthetic source configuration (Tier 4 - the zero-prior baseline).
+#
+# Used when the dataset is generated with `--source synthetic`. Generates
+# random DAGs over abstract variable names (v1, v2, ...) - NO real-world
+# priors. This is the calibration baseline: prior interference should be ~0
+# here. Every grounding is an arbitrary-DAG grounding scored by the dynamic
+# query generator.
+# =============================================================================
+
+# Master seed (per-size streams are derived from it; runs are reproducible).
+seed: 42
+
+# Random DAGs to generate, by size.
+#   size     : number of nodes
+#   count    : how many random DAGs of this size
+#   density  : probability of each extra forward edge (on top of the spine
+#              that guarantees weak connectivity). Higher = denser graphs.
+sizes:
+  - {size: 3,  count: 12, density: 0.5}
+  - {size: 5,  count: 12, density: 0.4}
+  - {size: 7,  count: 8,  density: 0.3}
+  - {size: 10, count: 5,  density: 0.25}

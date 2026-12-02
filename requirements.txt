@@ -1,0 +1,16 @@
+# Runtime dependencies. Tested with Python 3.11.
+# Install: pip install -r requirements.txt
+
+# Core
+pyyaml>=6.0          # grounding library (data/groundings.yaml)
+requests>=2.31       # HTTP client for the inference layer
+
+# Analysis and figures
+numpy>=1.26
+pandas>=2.0
+scipy>=1.13          # McNemar exact test
+statsmodels>=0.14.2  # logistic-regression decomposition (older versions break with scipy>=1.13)
+matplotlib>=3.8
+
+# Tests
+pytest>=7.0

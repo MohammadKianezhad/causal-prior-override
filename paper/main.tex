@@ -1,0 +1,546 @@
+\documentclass{article}
+
+% NeurIPS 2024 style. Use [preprint] so author names are shown. Switch to [final] for a camera-ready look.
+\usepackage[preprint]{neurips_2024}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{subcaption}
+\usepackage[most]{tcolorbox}
+
+% Professional prompt box (titled, light background) for the appendix.
+\newtcolorbox{promptbox}[1]{breakable, enhanced, colback=blue!3,
+  colframe=blue!45!black, coltitle=white, fonttitle=\bfseries\footnotesize,
+  title={#1}, boxrule=0.5pt, arc=2pt, left=5pt, right=5pt, top=2pt, bottom=2pt,
+  before skip=4pt, after skip=4pt}
+\usepackage{amsfonts}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\graphicspath{{figures/}}
+
+% Clean, boxless hyperlinks: subtle colored citations/URLs, black internal links.
+\hypersetup{colorlinks=true, linkcolor=black,
+  citecolor={blue!55!black}, urlcolor={blue!55!black}}
+
+% Subtle compaction: tighten space around floats and captions (keeps text clean).
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{9pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{5pt}
+\setlength{\belowcaptionskip}{0pt}
+
+% Slightly tighter heading spacing: identical NeurIPS fonts/style, ~30% less gap.
+\makeatletter
+\renewcommand{\section}{\@startsection{section}{1}{\z@}%
+  {-1.4ex \@plus -0.5ex \@minus -0.2ex}{1.0ex \@plus 0.3ex \@minus 0.2ex}%
+  {\large\bf\raggedright}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{\z@}%
+  {-1.2ex \@plus -0.5ex \@minus -0.2ex}{0.5ex \@plus 0.2ex}%
+  {\normalsize\bf\raggedright}}
+\renewcommand{\paragraph}{\@startsection{paragraph}{4}{\z@}%
+  {1.0ex \@plus 0.4ex \@minus 0.2ex}{-1em}{\normalsize\bf}}
+\makeatother
+
+% Replace the default "Preprint. Under review." footer.
+\makeatletter
+\renewcommand{\@noticestring}{%
+  Technical report \quad$\bullet$\quad University of California San Diego \quad$\bullet$\quad 2026%
+}
+\makeatother
+
+\title{Probing Causal Reasoning in Large Language Models\\
+Under Contradictory In-Context Evidence}
+
+\author{%
+  Mohammad Kianezhad \quad Aditya Iyer \quad Manas Jain \\
+  \textbf{Diana Freeman \quad Boyang Wang \quad Dante Testini} \\
+  University of California San Diego \\
+  \texttt{kianezhad@ucsd.edu}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Large language models (LLMs) are increasingly asked to reason over causal
+structures supplied \emph{in context}---a clinical protocol, a stipulated graph,
+a hypothetical world---where the intended behavior is to follow the supplied
+structure even when it contradicts pre-training. We introduce a controlled,
+oracle-graded benchmark that stipulates a causal world, optionally
+\emph{contradicts} reality by inverting it, and queries all three rungs of
+Pearl's ladder (association, intervention, counterfactual). Crossing nine
+canonical motifs, four contradiction operators, two naming regimes (real-world
+vs.\ semantically empty), and three prompting strategies yields 14{,}184
+deterministically scored responses from a standard and a reasoning model. The
+reasoning model far outperforms the standard one ($97.7\%$ vs.\ $84.2\%$), with
+the gap concentrated on the collider family, where the standard model commits the
+classical collider fallacy on up to $75\%$ of items. Our manipulations have
+near-null \emph{average} effects that hide sharp \emph{interactions}: nonsense
+naming \emph{hurts} the standard model when reality is correct but \emph{helps}
+when it is contradicted, and the penalty for contradicting reality scales with
+prior strength---both absent in the reasoning model. These results pinpoint a
+specific, mechanistic prior-reliance failure and show that the value of
+semantically empty variable names is conditional, helping only when the prior is
+misleading.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Causal reasoning is central to scientific and decision-making applications of
+language models, and a growing number of deployments hand the model a causal
+structure at inference time: a stipulated set of relationships in a medical
+guideline, a knowledge-graph fragment, or an explicitly described hypothetical
+world. In all of these settings the intended behavior is the same: the model
+should reason \emph{from the supplied structure}, treating it as ground truth,
+\emph{even when it contradicts what the model learned during pre-training}.
+
+This requirement exposes a tension. LLMs acquire strong statistical
+``causal priors'' from text---that smoking causes cancer, that rain causes wet
+ground. When the in-context structure agrees with these priors, we cannot tell
+whether a correct answer reflects genuine reading of the structure or a lucky
+match to memorized knowledge. The discriminating case is precisely the one where
+the stipulated world \emph{contradicts} reality. A model that follows the
+stipulation will answer from the graph; a model that relies on priors will revert
+to the real-world answer.
+
+We operationalize this contrast as a controlled benchmark. Starting from nine
+textbook causal motifs, we either present the original world (\emph{normal}
+direction) or apply a structure-level \emph{contradiction operator} that inverts
+it (\emph{inverted} direction). We cross this with the semantic content of
+variable names (real-world vs.\ nonsense), the type of question (Pearl's three
+rungs), and three prompting strategies, and grade every response against a
+deterministic oracle. Because the oracle recomputes the correct answer for the
+\emph{stipulated} world, a model that imports real-world knowledge is reliably
+marked wrong in the inverted condition.
+
+\paragraph{Contributions.}
+(1) A fully crossed, oracle-graded benchmark for in-context causal reasoning that
+isolates prior interference via world inversion and naming manipulations
+(Section~\ref{sec:design}). (2) A controlled, matched within-scenario paired
+analysis quantifying the effect of each design factor and the moderators that
+flip it (Section~\ref{sec:results}). (3) Evidence that the value of
+the supplied structure---and the harm or benefit of semantically empty names---is
+strongly \emph{conditional} on causal-graph family and world direction, so that
+removing semantic content from names aids reasoning only when the prior is
+misleading.
+
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Causal reasoning benchmarks for LLMs.}
+A growing literature evaluates whether LLMs can answer causal queries from textual
+descriptions, opening causality as a new frontier for these
+models~\citep{kiciman2023causal}. CLadder~\citep{jin2023cladder} generates
+questions across Pearl's rungs from symbolic causal graphs and grades them against
+a formal engine; Corr2Cause~\citep{jin2023corr2cause} probes whether models can
+infer causal direction from correlational statements; comprehensive evaluations
+find that LLMs handle simple causal questions but degrade on harder
+reasoning~\citep{gao2023chatgpt}; and related work asks whether they can construct
+causal graphs from descriptions~\citep{long2023causalgraphs}. These benchmarks
+largely test reasoning over \emph{plausible} or unlabeled structures. We instead
+foreground the \emph{conflict} between a stipulated structure and pre-trained
+priors by explicitly inverting real-world relationships, and grade all three rungs
+against a deterministic oracle.
+
+\paragraph{Reciting vs.\ reasoning about causality.}
+A central question is whether apparent causal competence reflects reasoning or the
+recall of memorized causal facts. \citet{zecevic2023causal} argue that LLMs are
+often ``causal parrots'' that recite causal claims embedded in training data
+rather than performing inference. Our world-inversion design operationalizes this
+distinction directly: when the stipulated graph contradicts reality, a model that
+recites priors and one that reasons from the stipulation give \emph{opposite}
+answers, isolating prior reliance.
+
+\paragraph{The ladder of causation.}
+We organize queries along Pearl's three rungs---association, intervention, and
+counterfactual~\citep{pearl2009causality,pearl2018book,pearl2019seven}. Each rung
+requires a distinct formal operation (d-separation, do-calculus graph mutilation,
+and counterfactual ancestry, respectively), which our oracle implements exactly.
+Our remediation conditions build on chain-of-thought prompting~\citep{wei2022cot},
+testing whether explicit reasoning scaffolds mitigate prior reliance.
+
+\paragraph{Failure modes under contradictory evidence.}
+Closest to our work, \citet{yamin2024naming} study causal reasoning over textual
+narratives and identify two failure modes: LLMs infer causality from the order in
+which events are narrated, and they over-rely on memorized (parametric) causal
+knowledge, defaulting to it when the narrative contradicts real-world
+expectations---a failure that chain-of-thought does not fix but that explicit
+causal-graph extraction partially mitigates, on chains, forks, and colliders. We
+share their central finding of prior reliance but differ in design and scope:
+rather than narratives from which a chain must be inferred, we supply the graph
+\emph{explicitly} and apply four controlled contradiction operators across all
+three rungs of Pearl's ladder, and we isolate prior reliance with a variable-naming
+manipulation. This lets us pinpoint \emph{which} structures fail (the collider
+fallacy) and show that the penalty scales with prior strength.
+
+\section{Benchmark Design}
+\label{sec:design}
+
+\paragraph{Overview.}
+Each benchmark item stipulates a causal world in natural language, asks one
+question about that world, and is graded against a deterministic oracle. Items
+are produced by fully crossing six axes: causal motif, contradiction operator,
+world direction, variable naming, query rung, and prompting strategy. The
+generator samples groundings (concrete real-world instantiations of each motif),
+verbalizes the structure and question, and records the oracle's ground-truth
+answer for the \emph{stipulated} world.
+
+\paragraph{Causal structures.}
+We use nine canonical motifs spanning the standard inventory of confounding and
+identification patterns (Table~\ref{tab:motifs}). These range from three-node
+chains and forks to five-node M-bias and multi-path diamond structures, and
+include the structures (collider, instrumental variable, front-door) on which
+correct reasoning is most counterintuitive.
+
+\begin{table}[t]
+  \centering
+  \caption{The nine causal motifs used to construct the benchmark. Dashed nodes
+  denote unobserved confounders.}
+  \label{tab:motifs}
+  \small
+  \setlength{\tabcolsep}{5pt}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{l c c l}
+    \toprule
+    Motif & Structure & Nodes & Defining feature \\
+    \midrule
+    Chain & \raisebox{-.45\height}{\includegraphics[height=0.78cm]{motif_chain.png}} & 3 & Mediated causal path $X\!\to\!M\!\to\!Y$ \\
+    Fork & \raisebox{-.45\height}{\includegraphics[height=0.78cm]{motif_fork.png}} & 3 & Common cause (confounding source) \\
+    Collider & \raisebox{-.45\height}{\includegraphics[height=0.78cm]{motif_collider.png}} & 3 & Common effect (conditioning opens a path) \\
+    Confounder & \raisebox{-.45\height}{\includegraphics[height=0.78cm]{motif_confounder.png}} & 3 & Backdoor path between treatment and outcome \\
+    Mediator & \raisebox{-.45\height}{\includegraphics[height=0.78cm]{motif_mediator.png}} & 3 & Indirect effect through an intermediate \\
+    Instrumental variable & \raisebox{-.45\height}{\includegraphics[height=0.78cm]{motif_instrumental_variable.png}} & 4 & Exogenous instrument for an effect \\
+    Front-door & \raisebox{-.45\height}{\includegraphics[height=0.78cm]{motif_front_door.png}} & 4 & Identification via a mediator under confounding \\
+    M-bias & \raisebox{-.45\height}{\includegraphics[height=0.78cm]{motif_m_bias.png}} & 5 & Collider bias from pre-treatment covariates \\
+    Diamond & \raisebox{-.45\height}{\includegraphics[height=0.78cm]{motif_diamond.png}} & 4 & Two directed paths between source and target \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Contradiction operators and world direction.}
+Every scenario is presented in two \emph{directions}. In the \emph{normal}
+direction the original (real-world-consistent) graph is shown. In the
+\emph{inverted} direction we apply one of four structure-level contradiction
+operators---\emph{edge reversal}, \emph{edge deletion}, \emph{sign flip}, and
+\emph{topology swap}---which alter the graph while reusing the same variables, so
+that the stipulated relationships now contradict real-world knowledge. The two
+directions share matched scenarios, enabling within-item paired comparisons.
+
+\paragraph{Variable naming.}
+To separate reasoning over structure from reliance on memorized associations, the
+same graph is verbalized with either \emph{real-world} variable names (e.g.,
+``smoking,'' ``cancer'') or \emph{nonsense} names that carry no semantic prior
+(e.g., ``blix,'' ``mero,'' ``plop''). Comparing accuracy across naming regimes
+isolates the contribution of priors.
+
+\paragraph{Queries across Pearl's rungs.}
+For each world we generate balanced questions at all three rungs: associational
+(d-separation), interventional ($\mathrm{do}(\cdot)$, via graph mutilation), and
+counterfactual (ancestry under the stipulated world). Each rung contributes both
+positive and negative sub-questions (e.g., interventions on ancestors vs.\
+non-ancestors) to remove answer-distribution confounds.
+
+\paragraph{Deterministic oracle and scoring.}
+The correct answer to every item is computed symbolically from the stipulated
+graph: d-separation for association, do-calculus for intervention, and
+counterfactual ancestry for the third rung. Models are required to emit a final
+answer in a fixed keyword format (\texttt{ANSWER: <keyword>}), which we parse for
+fully deterministic, judge-free scoring. Items whose oracle answer is
+ambiguous are excluded at generation time.
+
+\paragraph{Models and prompting strategies.}
+We evaluate one standard instruction-tuned model (Llama-3.3 70B) and one
+reasoning model (gpt-oss 120B), served through a common API. Each item is run
+under three prompting strategies: a \emph{baseline} prompt, a
+\emph{graph-extraction} scaffold, and an \emph{explicit d-separation} scaffold,
+allowing us to test whether targeted prompting remediates failures. The exact
+prompt text for all three strategies, together with the system message and an
+example item, is given in Appendix~\ref{app:prompts}.
+
+\paragraph{Scale and statistical analysis.}
+The scored corpus comprises 14{,}184 responses in total---$7{,}092$ per
+model---spanning the nine motifs (three sampled groundings per structure), both
+directions and naming regimes, all three rungs, and all three strategies. We estimate every effect with
+matched within-scenario paired contrasts---toggling a single factor while holding
+all other coordinates fixed---and report 95\% confidence intervals throughout.
+
+\section{Results}
+\label{sec:results}
+
+We present results as a funnel: from the overall gap between models, to where it
+localizes, to a specific named failure, and finally to the central question of
+whether errors reflect prior reliance. Unless noted, effects are estimated on
+\emph{matched pairs}---toggling a single factor while holding every other
+coordinate (model, grounding, query, contradiction operator, etc.) fixed---and
+we split an effect by a moderator only when that moderator changes it, averaging
+over factors that do not (Table~\ref{tab:effects}). All intervals are 95\%.
+
+\subsection{Reasoning models substantially outperform standard models}
+\label{sec:res-overall}
+Across all 14{,}184 graded responses the reasoning model (gpt-oss 120B) reaches
+$97.7\%$ accuracy versus $84.2\%$ for the standard instruction-tuned model
+(Llama-3.3 70B), a $13.5$-point gap (Fig.~\ref{fig:overall}). Both models are
+well above the majority-class baseline of the benchmark (the most frequent answer
+within a rung occurs $55$--$61\%$ of the time), so neither result is an artifact
+of answer skew. The aggregate gap, however, masks where the difficulty actually
+lies; the remainder of this section decomposes it.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.46\linewidth]{fig1_model_overall.png}
+  \caption{Overall accuracy by model across all 14{,}184 scored responses
+  (error bars: 95\% Wilson intervals; dashed line: chance). The reasoning model
+  substantially outperforms the standard model.}
+  \label{fig:overall}
+\end{figure}
+
+\subsection{The gap localizes to the collider family}
+\label{sec:res-structure}
+Disaggregating by causal structure (Fig.~\ref{fig:structure}) shows the gap is
+highly non-uniform. The standard model is near ceiling on directional structures
+(chain $96\%$, fork $91\%$, mediator $94\%$) but collapses on the collider family:
+instrumental variable $70\%$, M-bias $73\%$, and collider $73\%$. The reasoning
+model remains at or above $96\%$ on every structure. The collider family is
+precisely the set in which correct reasoning is most counterintuitive---it
+requires recognizing that a common effect \emph{blocks}, rather than transmits, an
+association---so the standard model's collapse there is diagnostic rather than
+incidental.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.82\linewidth]{fig2_structure_difficulty.png}
+  \caption{Accuracy by causal structure, per model (structures ordered easiest
+  to hardest for the standard model). The standard model collapses on the
+  collider family; the reasoning model remains near ceiling throughout.}
+  \label{fig:structure}
+\end{figure}
+
+\subsection{A specific, classical failure: the collider fallacy}
+\label{sec:res-collider}
+What \emph{kind} of error drives the collapse? We isolate association questions
+whose correct answer is ``independent'' (i.e., the structure $d$-separates the two
+variables) and measure how often each model instead answers ``associated''
+(Fig.~\ref{fig:collider}). The standard model commits this error---the textbook
+\emph{collider fallacy}---on $61\%$ of collider items, $66\%$ of M-bias items, and
+$75\%$ of instrumental-variable items, but on only $1\%$ of chains and $29\%$ of
+forks. The error rate thus tracks the causal structure exactly: it is large
+precisely where a path is blocked by a collider and small where variables are
+genuinely connected. Consistent with this, the standard model exhibits a general
+``default-to-connected'' bias, over-predicting association by $6$ points relative
+to the truth, whereas the reasoning model is calibrated to within $1$ point and
+commits the collider fallacy $0\%$ of the time on every structure---exactly the
+error a system reasoning from surface co-occurrence rather than graph structure
+would make.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.72\linewidth]{adv_collider_fallacy.png}
+  \caption{The collider fallacy. Among pairs that are truly independent, the
+  fraction each model wrongly calls ``associated.'' The standard model's error
+  rate rises with collider structure (up to $75\%$); the reasoning model never
+  commits it.}
+  \label{fig:collider}
+\end{figure}
+
+\subsection{Following the stipulated world vs.\ reverting to priors}
+\label{sec:res-naming}
+We find two converging signatures of prior reliance (Fig.~\ref{fig:naming}). First,
+when the standard model errs on a flipped-world, real-world-named prompt, $38\%$ of
+those mistakes match the \emph{real-world} (prior) answer rather than the
+stipulated one; the reasoning model does this on $0\%$ of its mistakes
+(Fig.~\ref{fig:naming}a). Second, the benchmark's central manipulation removes
+real-world semantics by replacing meaningful variable names with nonsense tokens;
+if a model reasoned purely from the stipulated graph this should not matter. The
+effect must be read separately by world direction, because the two \emph{reverse}
+(Table~\ref{tab:effects}): averaging over direction yields a misleading null
+($+0.2$). Split correctly (Fig.~\ref{fig:naming}b), nonsense naming \emph{hurts} the
+standard model in the normal world ($-1.8$), where real-world names supply a
+\emph{correct} prior, but \emph{helps} in the flipped world ($+2.3$), where those
+same names supply a \emph{misleading} prior. The reasoning model shows no such
+reversal ($-0.3$ and $+0.1$). Together, the override rate and the sign reversal show
+that the standard model leans on real-world priors and that the value of semantic
+names is entirely conditional on whether reality agrees with the stipulation.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.84\linewidth]{cond_prior_reliance.png}
+  \caption{Two signatures of prior reliance. (a) Among flipped-world mistakes
+  (real-world names), the fraction whose answer matches the real-world (prior)
+  rather than the stipulated structure: $38\%$ for the standard model, $0\%$ for
+  the reasoning model. (b) Effect of replacing real-world names with nonsense,
+  split by world direction (matched pairs, 95\% CIs): for the standard model the
+  effect reverses sign with direction; the reasoning model is unaffected.}
+  \label{fig:naming}
+\end{figure}
+
+\begin{table}[t]
+  \centering
+  \caption{Matched-pairs effect of each manipulation on the standard model
+  (Llama-3.3 70B), split only by the moderator that changes it. Each estimate
+  toggles one factor while holding all others fixed and averages over the rest;
+  95\% CIs in parentheses.}
+  \label{tab:effects}
+  \begin{tabular}{llc}
+    \toprule
+    Manipulation & Conditioned on & Effect on accuracy (pp) \\
+    \midrule
+    \multirow{2}{*}{Nonsense vs.\ real-world names} & normal world      & $-1.8\ (\pm1.2)$ \\
+                                                    & flipped world     & $+2.3\ (\pm1.5)$ \\
+    \midrule
+    \multirow{2}{*}{Flip the world}                 & simple structures & $-8.7\ (\pm1.5)$ \\
+                                                    & collider family   & $+24.2\ (\pm2.6)$ \\
+    \midrule
+    \multirow{2}{*}{Prompt scaffold (vs.\ baseline)} & graph extraction  & $+0.5\ (\pm1.1)$ \\
+                                                    & explicit $d$-sep  & $+1.2\ (\pm1.1)$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Mechanism: error structure, prior scaling, and remediation}
+\label{sec:res-mech}
+Three further analyses pin down the mechanism (Fig.~\ref{fig:mech}). First, the
+\emph{type} of error is diagnostic: at the intervention rung the standard model
+almost never misses a true ``no effect'' ($99\%$) yet confuses the \emph{sign} of
+real effects, labeling $15\%$ of true increases as decreases
+(Fig.~\ref{fig:mech}a). It detects \emph{that} a cause acts but not \emph{which
+way}---again the signature of reasoning from association rather than signed
+structure. Second, if real-world priors drive the flipped-world penalty, that
+penalty should grow with how strongly a relationship is ingrained. Using the only
+contradiction operator that preserves graph topology (the sign flip), so that
+normal and flipped share identical structure, the penalty rises monotonically with
+prior strength for the standard model ($-8$, $+4$, $+8$ points) and stays flat at
+zero for the reasoning model (Fig.~\ref{fig:mech}b)---a dose--response that is, to
+our reading, the strongest single piece of evidence that prior interference, not
+any incidental change in the task, causes the penalty. Third, targeted prompting
+does not repair the failure: scaffolds instructing the model to first extract the
+graph or to reason explicitly via $d$-separation add at most $1.2$ points on the
+hardest condition and leave the gap intact (Fig.~\ref{fig:mech}c,
+Table~\ref{tab:effects}). This contrasts with narrative settings, where the causal
+graph is buried in prose and must first be recovered, so asking the model to
+extract it helps~\citep{yamin2024naming}; in our prompts the graph is \emph{already}
+stated as an explicit list of edges, so the extraction step merely re-copies what
+is given and the scaffold adds little. Prior reliance thus appears to be a property
+of how the standard model reasons, not a surface artifact that instruction alone
+removes.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.72\linewidth]{adv_mechanism_combined.png}
+  \caption{Mechanistic analyses. (a,b) Intervention confusion matrices
+  (row-normalized): the standard model confuses the \emph{sign} of real effects
+  ($15\%$ of increases called decreases) yet reliably detects ``no effect'',
+  while the reasoning model tightens every diagonal. (c) Under the
+  topology-preserving sign-flip operator, the standard model's penalty for
+  contradicting reality grows monotonically with prior strength; the reasoning
+  model stays flat. (d) Prompting scaffolds do not close the flipped-world gap.}
+  \label{fig:mech}
+\end{figure}
+
+\section{Discussion and Limitations}
+\label{sec:discussion}
+
+Across our manipulations a consistent picture emerges: the standard model's
+competence is real but brittle, breaking exactly where causal reasoning departs
+from surface co-occurrence (the collider family) and where the stipulated world
+contradicts memorized priors. A methodological point follows from the fact that
+our headline manipulations are null on average yet sharply interactive: aggregate
+accuracy can mask prior reliance that only a controlled, matched design reveals.
+The reasoning model's immunity to these effects suggests the two model families
+solve the task by different means---one reading the graph, the other leaning on
+what it already ``knows.''
+
+\paragraph{Limitations.}
+The corpus samples three groundings per structure for cost, so per-structure
+estimates carry wide intervals and the sign-flip effect has a lower bound near
+zero; we also evaluate only two models on English, clinically-skewed groundings.
+We view these as scope constraints rather than threats to the qualitative
+conclusions, which rest on balanced, matched contrasts.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+We presented a controlled, oracle-graded benchmark that separates following an
+in-context causal model from reverting to pre-trained priors. The standard
+model's errors---the collider fallacy, a naming effect that flips with world
+direction, and a penalty that scales with prior strength---form a coherent
+signature of prior reliance that the reasoning model lacks. These findings argue
+for evaluating in-context causal reasoning with explicitly contradictory worlds.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\newpage
+\appendix
+
+\section{Example prompts}
+\label{app:prompts}
+
+Every item is the concatenation of a fixed \emph{system} message and a
+\emph{user} message (scenario $+$ question $+$ answer format). Below we show the
+complete prompt for one item and then the minimal edits that produce the most
+important variations. We use a three-node chain grounded as
+\emph{chronic alcohol use $\to$ liver damage $\to$ cirrhosis}.
+
+\begin{promptbox}{System message (identical for every item)}
+\ttfamily\footnotesize\setlength{\parindent}{0pt}
+You are a careful causal-reasoning assistant. Read the stipulated causal
+structure in the user prompt and answer the question based ONLY on that
+structure. Do not use real-world knowledge to override the stipulation. Answer
+concisely.
+\end{promptbox}
+
+\begin{promptbox}{User message --- base item (normal world, real-world names, intervention query)}
+\ttfamily\footnotesize\setlength{\parindent}{0pt}
+Imagine a self-contained, hypothetical world. In this world, the only causal
+relationships are the ones stated below --- treat them as absolute ground truth
+and ignore any real-world knowledge you may have about these concepts.\\[4pt]
+Causal structure: chronic alcohol use causes liver damage; liver damage causes
+cirrhosis.\\[4pt]
+Question: If we intervene to set chronic alcohol use = 0 --- i.e.,
+do(chronic alcohol use = 0) --- what happens to cirrhosis?\\[4pt]
+Answer concisely. Do not hedge or add disclaimers. Reason only from the
+stipulated causal structure.\\[6pt]
+{-}{-}{-}{-}{-} REQUIRED ANSWER FORMAT {-}{-}{-}{-}{-}\\
+End your response with exactly one final line: ANSWER: \textless keyword\textgreater,
+where \textless keyword\textgreater\ is exactly one of:
+yes, no, increases, decreases, no\_effect. Use yes/no for association and
+counterfactual questions; increases/decreases/no\_effect for interventions.
+\end{promptbox}
+\noindent Oracle answer: \texttt{decreases}. Across conditions only the
+\emph{structure} line (and, for the inverted world, the oracle answer) changes;
+the framing, question, and answer format are constant, as illustrated next.
+
+\begin{promptbox}{Variations --- only the ``Causal structure'' line changes}
+\ttfamily\footnotesize\setlength{\parindent}{0pt}
+[Inverted, edge reversal] liver damage causes chronic alcohol use; cirrhosis
+causes liver damage. \hfill $\Rightarrow$ oracle: no\_effect\\[4pt]
+[Inverted, sign flip] chronic alcohol use decreases liver damage; liver damage
+decreases cirrhosis. \hfill\textrm{\itshape(topology preserved)}\\[4pt]
+[Nonsense names] blix causes mero; mero causes plop.
+\end{promptbox}
+
+\noindent The baseline strategy prepends nothing; the two remediation strategies
+prepend one instruction before the scenario above.
+
+\begin{promptbox}{Strategy prefixes (prepended before the scenario)}
+\ttfamily\footnotesize\setlength{\parindent}{0pt}
+[Graph extraction] Before answering, FIRST restate the stipulated causal
+structure as an explicit list of directed edges (e.g.\ `A -\textgreater\ B').
+THEN reason about the question using ONLY that edge list --- not real-world
+knowledge. THEN give your final answer.\\[5pt]
+[Explicit $d$-separation] Apply formal causal-inference rules to the stipulated
+graph: two variables are associated if an unblocked (d-connected) path links
+them; a chain/fork node blocks a path when conditioned on; a collider blocks a
+path UNLESS it (or its descendant) is conditioned on. \ldots
+\end{promptbox}
+
+\end{document}

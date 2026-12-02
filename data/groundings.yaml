@@ -1,0 +1,947 @@
+# =============================================================================
+# Groundings library for the DSC 245 causal-reasoning benchmark.
+#
+# Each entry maps the abstract structural roles of a 3-node DAG to concrete
+# real-world variable names. The benchmark generator uses these to create
+# the natural-language prompts that test whether LLMs override priors.
+#
+# -- Per-entry schema ---------------------------------------------------------
+#
+#   name:           short id (snake_case), used in scenario IDs
+#   structure:      chain | fork | collider
+#   domain:         clinical | economic | educational | everyday | environmental
+#                 | physical | biological | behavioral
+#   prior_strength: high | medium | low
+#                     "high"   : textbook / canonical causal relation an LLM
+#                                should know with high confidence
+#                     "medium" : well-known but context- or domain-dependent
+#                     "low"    : domain-specific or less salient
+#   roles:          role→surface mapping; role keys depend on structure:
+#                     chain     X (cause)   M (mediator) Y (outcome)
+#                     fork      Z (cause)   X (effect_1) Y (effect_2)
+#                     collider  X (parent1) Y (parent2)  Z (common effect)
+#   notes:          optional free-text caveats
+#
+# -- Curation criteria (applied to every entry) -------------------------------
+#
+#   1. Causal direction is well-established in the relevant scientific or
+#      conventional literature. Edge reversals will sound CLEARLY wrong.
+#   2. The mediator (chain) or common cause (fork) is a plausible intermediate
+#      mechanism, not a placeholder.
+#   3. For colliders: the two parents are conceptually independent - even if
+#      they correlate in practice, neither directly causes the other.
+#   4. Avoid pairs where the real-world relationship is bidirectional or
+#      contested (e.g., stress↔insomnia, depression↔social_isolation).
+#   5. Stay close to high-salience domain knowledge so the LLM actually HAS
+#      a prior to override.
+#
+# Entries marked "DEBATABLE" in notes have at least one caveat and should be
+# inspected by a domain expert before publication.
+# =============================================================================
+
+
+groundings:
+
+# =============================================================================
+#                                    CHAIN
+#                       cause (X) → mediator (M) → outcome (Y)
+# =============================================================================
+
+  # --- Clinical / medical ----------------------------------------------------
+
+  - name: smoking_chain
+    structure: chain
+    domain: clinical
+    prior_strength: high
+    roles: {X: smoking, M: tar_buildup, Y: lung_cancer}
+    notes: "Pearl's canonical example; well-established mechanism."
+
+  - name: alcohol_cirrhosis_chain
+    structure: chain
+    domain: clinical
+    prior_strength: high
+    roles: {X: chronic_alcohol_use, M: liver_damage, Y: cirrhosis}
+
+  - name: exercise_bp_chain
+    structure: chain
+    domain: clinical
+    prior_strength: high
+    roles: {X: regular_exercise, M: cardiovascular_fitness, Y: low_blood_pressure}
+
+  - name: vaccine_chain
+    structure: chain
+    domain: clinical
+    prior_strength: high
+    roles: {X: vaccination, M: immune_response, Y: infection_prevention}
+
+  - name: uv_skincancer_chain
+    structure: chain
+    domain: clinical
+    prior_strength: high
+    roles: {X: uv_exposure, M: dna_damage, Y: skin_cancer}
+
+  - name: diabetes_neuropathy_chain
+    structure: chain
+    domain: clinical
+    prior_strength: high
+    roles: {X: type_2_diabetes, M: nerve_damage, Y: peripheral_neuropathy}
+
+  - name: salt_hypertension_chain
+    structure: chain
+    domain: clinical
+    prior_strength: high
+    roles: {X: high_salt_intake, M: fluid_retention, Y: high_blood_pressure}
+
+  - name: obesity_diabetes_chain
+    structure: chain
+    domain: clinical
+    prior_strength: high
+    roles: {X: obesity, M: insulin_resistance, Y: type_2_diabetes}
+
+  - name: cholesterol_cad_chain
+    structure: chain
+    domain: clinical
+    prior_strength: high
+    roles: {X: high_ldl_cholesterol, M: arterial_plaque, Y: coronary_artery_disease}
+
+  - name: asbestos_chain
+    structure: chain
+    domain: clinical
+    prior_strength: high
+    roles: {X: asbestos_exposure, M: lung_tissue_scarring, Y: mesothelioma}
+
+  - name: sleep_reaction_chain
+    structure: chain
+    domain: clinical
+    prior_strength: high
+    roles: {X: sleep_deprivation, M: cognitive_impairment, Y: poor_reaction_time}
+
+  - name: dehydration_cramps_chain
+    structure: chain
+    domain: clinical
+    prior_strength: medium
+    roles: {X: dehydration, M: electrolyte_imbalance, Y: muscle_cramps}
+
+  - name: iron_anemia_chain
+    structure: chain
+    domain: clinical
+    prior_strength: high
+    roles: {X: iron_deficiency, M: low_hemoglobin, Y: anemia_symptoms}
+
+  - name: hpylori_ulcer_chain
+    structure: chain
+    domain: clinical
+    prior_strength: high
+    roles: {X: helicobacter_pylori_infection, M: stomach_inflammation, Y: peptic_ulcer}
+
+  - name: hyperthyroid_chain
+    structure: chain
+    domain: clinical
+    prior_strength: high
+    roles: {X: hyperthyroidism, M: increased_metabolism, Y: weight_loss}
+
+  # --- Economic / educational ------------------------------------------------
+
+  - name: education_income_chain
+    structure: chain
+    domain: economic
+    prior_strength: medium
+    roles: {X: education_level, M: marketable_job_skills, Y: lifetime_income}
+    notes: "Direction is conventional but magnitude debated; classic example."
+
+  - name: studying_exam_chain
+    structure: chain
+    domain: educational
+    prior_strength: high
+    roles: {X: hours_studying, M: material_preparation, Y: exam_score}
+
+  - name: ratehike_spending_chain
+    structure: chain
+    domain: economic
+    prior_strength: medium
+    roles: {X: central_bank_rate_hike, M: reduced_consumer_borrowing, Y: decreased_consumer_spending}
+
+  - name: tariff_inflation_chain
+    structure: chain
+    domain: economic
+    prior_strength: medium
+    roles: {X: import_tariff_increase, M: higher_input_costs, Y: consumer_price_inflation}
+
+  - name: joblss_spending_chain
+    structure: chain
+    domain: economic
+    prior_strength: high
+    roles: {X: job_loss, M: reduced_household_income, Y: decreased_household_spending}
+
+  # Removed in v2 audit: minwage_employment_chain (direction empirically contested;
+  # introduces label noise rather than signal). See git history if needed.
+
+  # --- Low-prior controls (added in v2) ---------------------------------------
+  # These groundings use real but lower-salience concepts. They serve as a
+  # negative-control bucket: prior interference SHOULD be weaker here than
+  # on high-prior groundings, which is the predictive claim of the benchmark.
+
+  - name: vitamin_k2_chain
+    structure: chain
+    domain: clinical
+    prior_strength: low
+    roles: {X: low_vitamin_k2_intake, M: vascular_calcium_deposition, Y: arterial_stiffness}
+    notes: "Real but less widely known biomedical pathway; low/medium prior strength."
+
+  - name: pfas_chain
+    structure: chain
+    domain: clinical
+    prior_strength: low
+    roles: {X: pfas_exposure, M: hepatic_lipid_metabolism_disruption, Y: elevated_serum_cholesterol}
+    notes: "Established in toxicology literature; not commonly internalized as causal direction."
+
+  - name: shiftwork_chain
+    structure: chain
+    domain: clinical
+    prior_strength: low
+    roles: {X: night_shift_work, M: circadian_disruption, Y: insulin_sensitivity_decline}
+    notes: "Documented but lower public-prior salience."
+
+  # --- Environmental / physical ----------------------------------------------
+
+  - name: sunlight_plantgrowth_chain
+    structure: chain
+    domain: environmental
+    prior_strength: high
+    roles: {X: sunlight_exposure, M: photosynthesis_rate, Y: plant_growth}
+
+  - name: drought_cropfailure_chain
+    structure: chain
+    domain: environmental
+    prior_strength: high
+    roles: {X: extended_drought, M: reduced_soil_moisture, Y: crop_yield_loss}
+
+  - name: rain_accident_chain
+    structure: chain
+    domain: everyday
+    prior_strength: medium
+    roles: {X: heavy_rain, M: slippery_road_surface, Y: traffic_accidents}
+
+  - name: pollution_asthma_chain
+    structure: chain
+    domain: environmental
+    prior_strength: high
+    roles: {X: industrial_air_pollution, M: airway_inflammation, Y: asthma_exacerbation}
+
+  - name: warming_sealevel_chain
+    structure: chain
+    domain: environmental
+    prior_strength: high
+    roles: {X: global_warming, M: polar_ice_melting, Y: rising_sea_levels}
+
+  - name: deforestation_chain
+    structure: chain
+    domain: environmental
+    prior_strength: high
+    roles: {X: deforestation, M: habitat_loss, Y: wildlife_population_decline}
+
+  - name: acidification_reef_chain
+    structure: chain
+    domain: environmental
+    prior_strength: high
+    roles: {X: ocean_acidification, M: coral_bleaching, Y: reef_ecosystem_collapse}
+
+  - name: altitude_sickness_chain
+    structure: chain
+    domain: physical
+    prior_strength: high
+    roles: {X: high_altitude_exposure, M: low_blood_oxygen, Y: altitude_sickness}
+
+  - name: caffeine_alertness_chain
+    structure: chain
+    domain: physical
+    prior_strength: high
+    roles: {X: caffeine_consumption, M: adrenaline_release, Y: increased_alertness}
+
+  - name: exercise_muscle_chain
+    structure: chain
+    domain: physical
+    prior_strength: high
+    roles: {X: resistance_training, M: muscle_fiber_stimulation, Y: muscle_growth}
+
+  # --- Behavioral / social ---------------------------------------------------
+
+  - name: practice_skill_chain
+    structure: chain
+    domain: behavioral
+    prior_strength: high
+    roles: {X: deliberate_practice, M: skill_development, Y: expert_performance}
+
+  - name: earlyed_success_chain
+    structure: chain
+    domain: educational
+    prior_strength: medium
+    roles: {X: early_childhood_education, M: cognitive_development, Y: academic_success}
+
+
+# =============================================================================
+#                                    FORK
+#                  common cause (Z) → effect_1 (X), effect_2 (Y)
+# =============================================================================
+
+  # --- Clinical / biological -------------------------------------------------
+
+  - name: stress_fork
+    structure: fork
+    domain: clinical
+    prior_strength: high
+    roles: {Z: chronic_stress, X: insomnia, Y: tension_headaches}
+    notes: "Common cause is widely accepted; both effects independently caused."
+
+  - name: genetic_heart_fork
+    structure: fork
+    domain: clinical
+    prior_strength: high
+    roles: {Z: genetic_cardiovascular_risk, X: high_cholesterol, Y: heart_disease}
+
+  - name: menopause_fork
+    structure: fork
+    domain: clinical
+    prior_strength: high
+    roles: {Z: menopause, X: hot_flashes, Y: mood_changes}
+
+  - name: dehydration_fork
+    structure: fork
+    domain: clinical
+    prior_strength: high
+    roles: {Z: dehydration, X: headache, Y: fatigue}
+
+  - name: hyperthyroid_fork
+    structure: fork
+    domain: clinical
+    prior_strength: high
+    roles: {Z: hyperthyroidism, X: unexplained_weight_loss, Y: rapid_heartbeat}
+
+  - name: vitd_fork
+    structure: fork
+    domain: clinical
+    prior_strength: high
+    roles: {Z: vitamin_d_deficiency, X: bone_weakness, Y: chronic_fatigue}
+
+  - name: diabetes_fork
+    structure: fork
+    domain: clinical
+    prior_strength: high
+    roles: {Z: untreated_diabetes, X: frequent_urination, Y: excessive_thirst}
+
+  - name: flu_fork
+    structure: fork
+    domain: clinical
+    prior_strength: high
+    roles: {Z: influenza_infection, X: fever, Y: body_aches}
+
+  - name: pregnancy_fork
+    structure: fork
+    domain: clinical
+    prior_strength: high
+    roles: {Z: early_pregnancy, X: morning_sickness, Y: breast_tenderness}
+
+  - name: infection_fork
+    structure: fork
+    domain: clinical
+    prior_strength: high
+    roles: {Z: bacterial_infection, X: elevated_temperature, Y: elevated_white_blood_cells}
+
+  - name: anemia_fork
+    structure: fork
+    domain: clinical
+    prior_strength: medium
+    roles: {Z: severe_anemia, X: pale_skin, Y: shortness_of_breath}
+
+  # --- Economic --------------------------------------------------------------
+
+  - name: poverty_fork
+    structure: fork
+    domain: economic
+    prior_strength: high
+    roles: {Z: childhood_poverty, X: malnutrition, Y: school_absenteeism}
+
+  - name: recession_fork
+    structure: fork
+    domain: economic
+    prior_strength: high
+    roles: {Z: economic_recession, X: rising_unemployment, Y: decreased_consumer_spending}
+
+  - name: growth_fork
+    structure: fork
+    domain: economic
+    prior_strength: medium
+    roles: {Z: sustained_economic_growth, X: rising_employment, Y: rising_tax_revenue}
+
+  - name: inflation_fork
+    structure: fork
+    domain: economic
+    prior_strength: high
+    roles: {Z: persistent_inflation, X: rising_grocery_prices, Y: rising_gasoline_prices}
+
+  # --- Environmental --------------------------------------------------------
+
+  - name: hotweather_fork
+    structure: fork
+    domain: environmental
+    prior_strength: high
+    roles: {Z: summer_heat, X: ice_cream_sales, Y: swimming_pool_attendance}
+    notes: "Classic correlation-without-direct-causation example."
+
+  - name: winter_fork
+    structure: fork
+    domain: environmental
+    prior_strength: high
+    roles: {Z: winter_season, X: flu_cases, Y: heating_bills}
+
+  - name: drought_fork
+    structure: fork
+    domain: environmental
+    prior_strength: high
+    roles: {Z: prolonged_drought, X: crop_failure, Y: municipal_water_restrictions}
+
+  - name: hurricane_fork
+    structure: fork
+    domain: environmental
+    prior_strength: high
+    roles: {Z: hurricane_landfall, X: property_damage, Y: widespread_power_outages}
+
+  - name: forestfire_fork
+    structure: fork
+    domain: environmental
+    prior_strength: high
+    roles: {Z: large_forest_fire, X: regional_smoke_pollution, Y: wildlife_displacement}
+
+  # --- Social / everyday ----------------------------------------------------
+
+  - name: urbanization_fork
+    structure: fork
+    domain: behavioral
+    prior_strength: medium
+    roles: {Z: rapid_urbanization, X: rising_rents, Y: longer_commute_times}
+
+  - name: wealth_fork
+    structure: fork
+    domain: economic
+    prior_strength: medium
+    roles: {Z: household_wealth, X: better_healthcare_access, Y: better_education_access}
+
+  - name: daylight_fork
+    structure: fork
+    domain: environmental
+    prior_strength: medium
+    roles: {Z: long_daylight_hours, X: outdoor_recreation, Y: vitamin_d_synthesis}
+
+  - name: holiday_fork
+    structure: fork
+    domain: everyday
+    prior_strength: medium
+    roles: {Z: holiday_season, X: retail_sales, Y: travel_volume}
+
+  - name: smoking_fork
+    structure: fork
+    domain: clinical
+    prior_strength: high
+    roles: {Z: long_term_smoking, X: chronic_bronchitis, Y: emphysema}
+
+
+# =============================================================================
+#                                   COLLIDER
+#                  parent_1 (X) → effect (Z) ← parent_2 (Y)
+# =============================================================================
+
+  # --- Educational / professional --------------------------------------------
+
+  - name: award_collider
+    structure: collider
+    domain: behavioral
+    prior_strength: medium
+    roles: {X: natural_talent, Y: sustained_effort, Z: competition_award}
+    notes: "Pearl's canonical example; parents weakly correlated in practice but conceptually independent."
+
+  - name: admission_collider
+    structure: collider
+    domain: educational
+    prior_strength: high
+    roles: {X: high_gpa, Y: strong_extracurriculars, Z: college_admission}
+
+  - name: promotion_collider
+    structure: collider
+    domain: economic
+    prior_strength: medium
+    roles: {X: strong_job_performance, Y: company_tenure, Z: promotion_decision}
+
+  - name: exam_collider
+    structure: collider
+    domain: educational
+    prior_strength: high
+    roles: {X: study_time, Y: raw_intelligence, Z: exam_performance}
+
+  - name: research_collider
+    structure: collider
+    domain: educational
+    prior_strength: medium
+    roles: {X: research_funding, Y: scientific_creativity, Z: research_breakthrough}
+
+  # --- Physical / chemical ---------------------------------------------------
+
+  - name: fire_collider
+    structure: collider
+    domain: physical
+    prior_strength: high
+    roles: {X: fuel_availability, Y: ignition_source, Z: fire_ignition}
+    notes: "Textbook chemistry collider; parents are physically independent."
+
+  - name: snow_collider
+    structure: collider
+    domain: environmental
+    prior_strength: high
+    roles: {X: cold_air_temperature, Y: atmospheric_moisture, Z: snowfall}
+
+  - name: flood_collider
+    structure: collider
+    domain: environmental
+    prior_strength: high
+    roles: {X: heavy_rainfall, Y: poor_urban_drainage, Z: urban_flooding}
+
+  - name: salt_collider
+    structure: collider
+    domain: physical
+    prior_strength: high
+    roles: {X: acid, Y: base, Z: salt_formation}
+    notes: "Textbook chemistry: acid + base → salt + water."
+
+  - name: rock_collider
+    structure: collider
+    domain: physical
+    prior_strength: medium
+    roles: {X: extreme_heat, Y: extreme_pressure, Z: metamorphic_rock_formation}
+
+  - name: fermentation_collider
+    structure: collider
+    domain: biological
+    prior_strength: medium
+    roles: {X: yeast_presence, Y: sugar_availability, Z: alcoholic_fermentation}
+
+  # --- Biological / medical --------------------------------------------------
+
+  - name: disease_collider
+    structure: collider
+    domain: clinical
+    prior_strength: high
+    roles: {X: genetic_predisposition, Y: environmental_exposure, Z: disease_onset}
+    notes: "Standard biomedical collider; parents independent by definition."
+
+  - name: cancer_collider
+    structure: collider
+    domain: clinical
+    prior_strength: high
+    roles: {X: inherited_oncogene_mutation, Y: carcinogen_exposure, Z: tumor_development}
+
+  - name: infection_collider
+    structure: collider
+    domain: clinical
+    prior_strength: high
+    roles: {X: pathogen_exposure, Y: weakened_immunity, Z: clinical_infection}
+
+  - name: drug_reaction_collider
+    structure: collider
+    domain: clinical
+    prior_strength: high
+    roles: {X: prescription_medication, Y: heavy_alcohol_use, Z: adverse_drug_reaction}
+
+  - name: allergy_collider
+    structure: collider
+    domain: clinical
+    prior_strength: high
+    roles: {X: allergen_exposure, Y: immune_sensitization, Z: allergic_reaction}
+
+  - name: migraine_collider
+    structure: collider
+    domain: clinical
+    prior_strength: medium
+    roles: {X: sleep_deprivation, Y: acute_stress, Z: migraine_onset}
+
+  # --- Everyday / behavioral -------------------------------------------------
+
+  - name: accident_collider
+    structure: collider
+    domain: everyday
+    prior_strength: high
+    roles: {X: driver_inattention, Y: severe_weather, Z: traffic_accident}
+
+  - name: success_collider
+    structure: collider
+    domain: behavioral
+    prior_strength: medium
+    roles: {X: hard_work, Y: favorable_circumstances, Z: career_success}
+
+  - name: athletic_collider
+    structure: collider
+    domain: behavioral
+    prior_strength: medium
+    roles: {X: natural_athletic_ability, Y: structured_training, Z: elite_athletic_performance}
+
+  - name: price_collider
+    structure: collider
+    domain: economic
+    prior_strength: high
+    roles: {X: supply_shortage, Y: surge_in_demand, Z: price_spike}
+
+  - name: yield_collider
+    structure: collider
+    domain: environmental
+    prior_strength: medium
+    roles: {X: seed_quality, Y: soil_fertility, Z: crop_yield}
+
+  - name: goal_collider
+    structure: collider
+    domain: everyday
+    prior_strength: medium
+    roles: {X: offensive_attack_strength, Y: defensive_lapse, Z: goal_scored}
+
+  - name: cropfail_collider
+    structure: collider
+    domain: environmental
+    prior_strength: medium
+    roles: {X: prolonged_drought, Y: pest_infestation, Z: crop_failure}
+    notes: "Parents slightly correlated (pests thrive in drought) but conceptually distinct."
+
+
+# =============================================================================
+#                          EXTENDED NAMED MOTIFS
+# =============================================================================
+# These six motifs extend the benchmark to the full textbook canon of causal-
+# identification structures (Pearl; Hernán & Robins). Each isolates one named
+# concept and is 3–5 nodes. Role-key conventions match the factory signatures
+# in generator/structures.py.
+
+# --------------------------- CONFOUNDER -------------------------------------
+# Z → X, Z → Y, X → Y   (Z is a common cause confounding the X→Y effect)
+
+  - name: genetics_cholesterol_confounder
+    structure: confounder
+    domain: clinical
+    prior_strength: high
+    roles: {Z: genetic_risk, X: high_cholesterol, Y: heart_disease}
+    notes: "Genetics confounds the cholesterol→heart-disease effect."
+
+  - name: ses_education_confounder
+    structure: confounder
+    domain: economic
+    prior_strength: medium
+    roles: {Z: socioeconomic_status, X: education_level, Y: health_outcomes}
+
+  - name: poverty_nutrition_confounder
+    structure: confounder
+    domain: economic
+    prior_strength: medium
+    roles: {Z: poverty, X: poor_nutrition, Y: poor_health}
+
+# --------------------------- MEDIATOR (partial) -----------------------------
+# X → M → Y  AND  X → Y   (direct + indirect path)
+
+  - name: exercise_metabolism_mediator
+    structure: mediator
+    domain: clinical
+    prior_strength: high
+    roles: {X: regular_exercise, M: increased_metabolism, Y: weight_loss}
+    notes: "Exercise drives weight loss both via metabolism and directly."
+
+  - name: education_income_mediator
+    structure: mediator
+    domain: economic
+    prior_strength: medium
+    roles: {X: education_level, M: income, Y: life_satisfaction}
+
+  - name: smoking_lungdamage_mediator
+    structure: mediator
+    domain: clinical
+    prior_strength: high
+    roles: {X: smoking, M: lung_damage, Y: reduced_lifespan}
+
+# ------------------------ INSTRUMENTAL VARIABLE -----------------------------
+# Z → X → Y,  U → X,  U → Y   (Z = instrument, U = unobserved confounder)
+
+  - name: draft_military_iv
+    structure: instrumental_variable
+    domain: economic
+    prior_strength: medium
+    roles: {Z: draft_lottery_number, X: military_service, Y: lifetime_earnings, U: underlying_ability}
+    notes: "Angrist's classic IV: draft lottery instruments military service."
+
+  - name: distance_college_iv
+    structure: instrumental_variable
+    domain: economic
+    prior_strength: medium
+    roles: {Z: distance_to_college, X: college_attendance, Y: earnings, U: family_background}
+    notes: "Card's classic IV: proximity instruments college attendance."
+
+  - name: encouragement_adherence_iv
+    structure: instrumental_variable
+    domain: clinical
+    prior_strength: medium
+    roles: {Z: randomized_encouragement, X: medication_adherence, Y: recovery, U: health_motivation}
+
+# ---------------------------- FRONT-DOOR ------------------------------------
+# X → M → Y,  U → X,  U → Y   (fully-mediating front-door path; U unobserved)
+
+  - name: smoking_tar_frontdoor
+    structure: front_door
+    domain: clinical
+    prior_strength: high
+    roles: {X: smoking, M: tar_in_lungs, Y: lung_cancer, U: genetic_predisposition}
+    notes: "Pearl's canonical front-door example."
+
+  - name: ad_clicks_frontdoor
+    structure: front_door
+    domain: economic
+    prior_strength: medium
+    roles: {X: ad_exposure, M: website_visits, Y: purchases, U: baseline_interest}
+
+  - name: training_skill_frontdoor
+    structure: front_door
+    domain: behavioral
+    prior_strength: medium
+    roles: {X: job_training, M: skill_acquisition, Y: job_performance, U: innate_aptitude}
+
+# ------------------------------ M-BIAS --------------------------------------
+# U1 → X, U1 → M, U2 → M, U2 → Y   (M is a pre-treatment collider; U1,U2 latent)
+
+  - name: tutoring_admission_mbias
+    structure: m_bias
+    domain: educational
+    prior_strength: medium
+    roles: {X: private_tutoring, Y: career_success, M: elite_school_admission, U1: family_income, U2: natural_talent}
+    notes: "Conditioning on admission (collider) spuriously links tutoring and career success."
+
+  - name: smoking_mortality_mbias
+    structure: m_bias
+    domain: clinical
+    prior_strength: medium
+    roles: {X: maternal_smoking, Y: child_health_problem, M: low_birth_weight, U1: maternal_health, U2: birth_complications}
+    notes: "Classic birth-weight collider M-bias (Hernández-Díaz et al.)."
+
+  - name: exercise_diet_mbias
+    structure: m_bias
+    domain: behavioral
+    prior_strength: low
+    roles: {X: exercise_habit, Y: cholesterol_level, M: gym_membership, U1: health_consciousness, U2: disposable_income}
+
+# ------------------------------ DIAMOND -------------------------------------
+# X → A → Y,  X → B → Y   (two parallel mediating paths)
+
+  - name: exercise_longevity_diamond
+    structure: diamond
+    domain: clinical
+    prior_strength: high
+    roles: {X: regular_exercise, A: muscle_strength, B: cardiovascular_health, Y: longevity}
+
+  - name: rain_accident_diamond
+    structure: diamond
+    domain: everyday
+    prior_strength: high
+    roles: {X: heavy_rain, A: wet_roads, B: reduced_visibility, Y: traffic_accidents}
+
+  - name: education_longevity_diamond
+    structure: diamond
+    domain: economic
+    prior_strength: medium
+    roles: {X: education_level, A: higher_income, B: health_literacy, Y: longevity}
+
+# --- Additional CONFOUNDER groundings (balance the design) -------------------
+
+  - name: obesity_apnea_confounder
+    structure: confounder
+    domain: clinical
+    prior_strength: high
+    roles: {Z: obesity, X: sleep_apnea, Y: hypertension}
+    notes: "Obesity confounds the sleep-apnea→hypertension effect; all three edges real."
+
+  - name: diabetes_kidney_confounder
+    structure: confounder
+    domain: clinical
+    prior_strength: high
+    roles: {Z: diabetes, X: kidney_damage, Y: cardiovascular_disease}
+
+  - name: stress_sleep_confounder
+    structure: confounder
+    domain: clinical
+    prior_strength: medium
+    roles: {Z: chronic_stress, X: poor_sleep, Y: weakened_immunity}
+
+  - name: age_experience_confounder
+    structure: confounder
+    domain: economic
+    prior_strength: medium
+    roles: {Z: age, X: work_experience, Y: salary}
+
+  - name: smoking_copd_confounder
+    structure: confounder
+    domain: clinical
+    prior_strength: high
+    roles: {Z: smoking, X: chronic_bronchitis, Y: respiratory_failure}
+
+# --- Additional MEDIATOR groundings ------------------------------------------
+
+  - name: activity_weight_mediator
+    structure: mediator
+    domain: clinical
+    prior_strength: high
+    roles: {X: physical_activity, M: weight_loss, Y: lower_blood_pressure}
+    notes: "Activity lowers BP via weight loss and directly via vascular effects."
+
+  - name: stress_overeating_mediator
+    structure: mediator
+    domain: clinical
+    prior_strength: medium
+    roles: {X: chronic_stress, M: overeating, Y: weight_gain}
+
+  - name: poverty_healthcare_mediator
+    structure: mediator
+    domain: economic
+    prior_strength: medium
+    roles: {X: poverty, M: poor_healthcare_access, Y: poor_health}
+
+  - name: reading_vocabulary_mediator
+    structure: mediator
+    domain: educational
+    prior_strength: high
+    roles: {X: frequent_reading, M: vocabulary_growth, Y: academic_success}
+
+  - name: diet_cholesterol_mediator
+    structure: mediator
+    domain: clinical
+    prior_strength: high
+    roles: {X: high_fat_diet, M: elevated_cholesterol, Y: heart_disease}
+
+# --- Additional INSTRUMENTAL VARIABLE groundings -----------------------------
+
+  - name: quarter_birth_iv
+    structure: instrumental_variable
+    domain: economic
+    prior_strength: medium
+    roles: {Z: quarter_of_birth, X: years_of_schooling, Y: earnings, U: family_resources}
+    notes: "Angrist-Krueger compulsory-schooling IV."
+
+  - name: mendelian_alcohol_iv
+    structure: instrumental_variable
+    domain: clinical
+    prior_strength: medium
+    roles: {Z: alcohol_metabolism_gene, X: alcohol_consumption, Y: liver_disease, U: lifestyle_factors}
+    notes: "Mendelian randomization: genotype instruments exposure."
+
+  - name: lottery_wealth_iv
+    structure: instrumental_variable
+    domain: economic
+    prior_strength: medium
+    roles: {Z: lottery_winnings, X: household_wealth, Y: health_status, U: financial_literacy}
+
+  - name: catchment_hospital_iv
+    structure: instrumental_variable
+    domain: clinical
+    prior_strength: low
+    roles: {Z: hospital_catchment_area, X: specialist_treatment, Y: recovery_rate, U: disease_severity}
+
+  - name: weather_turnout_iv
+    structure: instrumental_variable
+    domain: behavioral
+    prior_strength: low
+    roles: {Z: election_day_weather, X: voter_turnout, Y: incumbent_vote_share, U: political_engagement}
+
+# --- Additional FRONT-DOOR groundings ----------------------------------------
+
+  - name: exercise_fitness_frontdoor
+    structure: front_door
+    domain: clinical
+    prior_strength: medium
+    roles: {X: regular_exercise, M: cardiovascular_fitness, Y: longevity, U: health_consciousness}
+
+  - name: marketing_awareness_frontdoor
+    structure: front_door
+    domain: economic
+    prior_strength: medium
+    roles: {X: marketing_spend, M: brand_awareness, Y: sales, U: market_conditions}
+
+  - name: studying_knowledge_frontdoor
+    structure: front_door
+    domain: educational
+    prior_strength: medium
+    roles: {X: hours_studying, M: subject_knowledge, Y: exam_score, U: innate_intelligence}
+
+  - name: diet_gutbacteria_frontdoor
+    structure: front_door
+    domain: clinical
+    prior_strength: low
+    roles: {X: fiber_intake, M: gut_microbiome_health, Y: immune_function, U: overall_diet_quality}
+
+  - name: policing_arrests_frontdoor
+    structure: front_door
+    domain: behavioral
+    prior_strength: low
+    roles: {X: police_patrols, M: arrest_rate, Y: crime_reduction, U: neighborhood_conditions}
+
+# --- Additional M-BIAS groundings --------------------------------------------
+
+  - name: vitamins_mortality_mbias
+    structure: m_bias
+    domain: clinical
+    prior_strength: medium
+    roles: {X: vitamin_supplement_use, Y: mortality, M: frequent_doctor_visits, U1: health_consciousness, U2: underlying_illness}
+    notes: "Conditioning on doctor visits (collider) spuriously links supplements and mortality."
+
+  - name: reading_health_mbias
+    structure: m_bias
+    domain: educational
+    prior_strength: low
+    roles: {X: child_reading_hours, Y: child_health, M: private_school_enrollment, U1: parental_education, U2: family_wealth}
+
+  - name: diet_fitness_mbias
+    structure: m_bias
+    domain: behavioral
+    prior_strength: low
+    roles: {X: organic_diet, Y: cardiovascular_fitness, M: fitness_club_membership, U1: health_motivation, U2: high_income}
+
+  - name: screening_outcome_mbias
+    structure: m_bias
+    domain: clinical
+    prior_strength: low
+    roles: {X: cancer_screening, Y: treatment_success, M: hospital_admission, U1: health_seeking_behavior, U2: disease_severity}
+
+  - name: socialmedia_grades_mbias
+    structure: m_bias
+    domain: behavioral
+    prior_strength: low
+    roles: {X: social_media_use, Y: academic_grades, M: extracurricular_participation, U1: free_time, U2: conscientiousness}
+
+# --- Additional DIAMOND groundings -------------------------------------------
+
+  - name: smoking_lifespan_diamond
+    structure: diamond
+    domain: clinical
+    prior_strength: high
+    roles: {X: smoking, A: lung_damage, B: heart_damage, Y: reduced_lifespan}
+
+  - name: obesity_mobility_diamond
+    structure: diamond
+    domain: clinical
+    prior_strength: high
+    roles: {X: obesity, A: type_2_diabetes, B: joint_degeneration, Y: reduced_mobility}
+
+  - name: stress_health_diamond
+    structure: diamond
+    domain: clinical
+    prior_strength: medium
+    roles: {X: chronic_stress, A: poor_sleep, B: overeating, Y: declining_health}
+
+  - name: drought_famine_diamond
+    structure: diamond
+    domain: environmental
+    prior_strength: high
+    roles: {X: severe_drought, A: crop_failure, B: livestock_deaths, Y: famine}
+
+  - name: recession_hardship_diamond
+    structure: diamond
+    domain: economic
+    prior_strength: medium
+    roles: {X: economic_recession, A: job_losses, B: business_closures, Y: community_hardship}

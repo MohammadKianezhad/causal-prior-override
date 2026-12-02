@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Editors and OS
+.DS_Store
+.vscode/
+.idea/
+*.swp
+.ipynb_checkpoints/
+
+# Secrets
+.env
+*.key
+secrets.json
+
+# Generated dataset (rebuild with `make data`)
+data/scenarios.jsonl
+
+# Downloaded Bayesian networks (rebuild with `python -m generator.sources.bnlearn --download-all-small`)
+data/external/**/*.bif
+data/external/**/*.bif.gz
+data/external/**/*.dsc
+data/external/**/*.json
+data/external/**/*.jsonl
+
+# Experiment outputs: only the compressed scored responses and the summaries are tracked
+results/*
+!results/results_scored.jsonl.gz
+!results/results_summary.json
+!results/analysis_summary.json
+!results/analysis_report.md
+!results/conditioned_results.md
+!results/tables.md
+
+# LaTeX build files
+paper/*.aux
+paper/*.log
+paper/*.blg
+paper/*.bbl
+paper/*.out
+paper/main.pdf

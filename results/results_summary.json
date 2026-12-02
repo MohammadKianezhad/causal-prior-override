@@ -1,0 +1,283 @@
+{
+  "overall": {
+    "accuracy": 0.9094049633389735,
+    "correct": 12899,
+    "total": 14184
+  },
+  "skipped_errors": 3,
+  "by_dimension": {
+    "model": {
+      "gpt_oss_120b": {
+        "accuracy": 0.9771573604060914,
+        "correct": 6930,
+        "total": 7092
+      },
+      "llama33_70b": {
+        "accuracy": 0.8416525662718556,
+        "correct": 5969,
+        "total": 7092
+      }
+    },
+    "rung": {
+      "1": {
+        "accuracy": 0.8863636363636364,
+        "correct": 4212,
+        "total": 4752
+      },
+      "2": {
+        "accuracy": 0.9405982905982906,
+        "correct": 4402,
+        "total": 4680
+      },
+      "3": {
+        "accuracy": 0.9017255892255892,
+        "correct": 4285,
+        "total": 4752
+      }
+    },
+    "structure": {
+      "chain": {
+        "accuracy": 0.9685185185185186,
+        "correct": 2092,
+        "total": 2160
+      },
+      "collider": {
+        "accuracy": 0.8462962962962963,
+        "correct": 1828,
+        "total": 2160
+      },
+      "confounder": {
+        "accuracy": 0.908179012345679,
+        "correct": 1177,
+        "total": 1296
+      },
+      "diamond": {
+        "accuracy": 0.9529320987654321,
+        "correct": 1235,
+        "total": 1296
+      },
+      "fork": {
+        "accuracy": 0.9472222222222222,
+        "correct": 2046,
+        "total": 2160
+      },
+      "front_door": {
+        "accuracy": 0.8966049382716049,
+        "correct": 1162,
+        "total": 1296
+      },
+      "instrumental_variable": {
+        "accuracy": 0.8364197530864198,
+        "correct": 1084,
+        "total": 1296
+      },
+      "m_bias": {
+        "accuracy": 0.845679012345679,
+        "correct": 1096,
+        "total": 1296
+      },
+      "mediator": {
+        "accuracy": 0.9632352941176471,
+        "correct": 1179,
+        "total": 1224
+      }
+    },
+    "inversion_type": {
+      "edge_deletion": {
+        "accuracy": 0.9161522633744856,
+        "correct": 3562,
+        "total": 3888
+      },
+      "edge_reversal": {
+        "accuracy": 0.9146090534979424,
+        "correct": 3556,
+        "total": 3888
+      },
+      "sign_flip_all": {
+        "accuracy": 0.8891509433962265,
+        "correct": 3393,
+        "total": 3816
+      },
+      "topology_swap_chain": {
+        "accuracy": 0.90625,
+        "correct": 783,
+        "total": 864
+      },
+      "topology_swap_collider": {
+        "accuracy": 0.9305555555555556,
+        "correct": 804,
+        "total": 864
+      },
+      "topology_swap_fork": {
+        "accuracy": 0.9270833333333334,
+        "correct": 801,
+        "total": 864
+      }
+    },
+    "naming_style": {
+      "grounded": {
+        "accuracy": 0.9089114495205866,
+        "correct": 6446,
+        "total": 7092
+      },
+      "nonsense": {
+        "accuracy": 0.9098984771573604,
+        "correct": 6453,
+        "total": 7092
+      }
+    },
+    "direction": {
+      "inverted": {
+        "accuracy": 0.9265369430344049,
+        "correct": 6571,
+        "total": 7092
+      },
+      "normal": {
+        "accuracy": 0.892272983643542,
+        "correct": 6328,
+        "total": 7092
+      }
+    },
+    "prior_strength": {
+      "high": {
+        "accuracy": 0.9359793187347932,
+        "correct": 6155,
+        "total": 6576
+      },
+      "low": {
+        "accuracy": 0.8680555555555556,
+        "correct": 1500,
+        "total": 1728
+      },
+      "medium": {
+        "accuracy": 0.8918367346938776,
+        "correct": 5244,
+        "total": 5880
+      }
+    },
+    "domain": {
+      "behavioral": {
+        "accuracy": 0.86489898989899,
+        "correct": 1370,
+        "total": 1584
+      },
+      "clinical": {
+        "accuracy": 0.9307228915662651,
+        "correct": 5562,
+        "total": 5976
+      },
+      "economic": {
+        "accuracy": 0.9043560606060606,
+        "correct": 2865,
+        "total": 3168
+      },
+      "educational": {
+        "accuracy": 0.8611111111111112,
+        "correct": 372,
+        "total": 432
+      },
+      "environmental": {
+        "accuracy": 0.8927469135802469,
+        "correct": 2314,
+        "total": 2592
+      },
+      "everyday": {
+        "accuracy": 0.9629629629629629,
+        "correct": 416,
+        "total": 432
+      }
+    }
+  },
+  "cross_rung_x_direction": {
+    "rung1_inverted": {
+      "accuracy": 0.906986531986532,
+      "correct": 2155,
+      "total": 2376
+    },
+    "rung1_normal": {
+      "accuracy": 0.8657407407407407,
+      "correct": 2057,
+      "total": 2376
+    },
+    "rung2_inverted": {
+      "accuracy": 0.9487179487179487,
+      "correct": 2220,
+      "total": 2340
+    },
+    "rung2_normal": {
+      "accuracy": 0.9324786324786325,
+      "correct": 2182,
+      "total": 2340
+    },
+    "rung3_inverted": {
+      "accuracy": 0.9242424242424242,
+      "correct": 2196,
+      "total": 2376
+    },
+    "rung3_normal": {
+      "accuracy": 0.8792087542087542,
+      "correct": 2089,
+      "total": 2376
+    }
+  },
+  "cross_namingstyle_x_direction": {
+    "grounded_inverted": {
+      "accuracy": 0.9204737732656514,
+      "correct": 3264,
+      "total": 3546
+    },
+    "grounded_normal": {
+      "accuracy": 0.8973491257755217,
+      "correct": 3182,
+      "total": 3546
+    },
+    "nonsense_inverted": {
+      "accuracy": 0.9326001128031585,
+      "correct": 3307,
+      "total": 3546
+    },
+    "nonsense_normal": {
+      "accuracy": 0.8871968415115623,
+      "correct": 3146,
+      "total": 3546
+    }
+  },
+  "failure_modes": {
+    "PRIOR": 521,
+    "LOGIC": 761
+  },
+  "prior_override_rate_inverted": {
+    "prior_failures": 157,
+    "total_inverted_failures": 519,
+    "rate": 0.302504816955684
+  },
+  "headline": {
+    "acc_normal_grounded": {
+      "accuracy": 0.8973491257755217,
+      "correct": 3182,
+      "total": 3546
+    },
+    "acc_inverted_grounded": {
+      "accuracy": 0.9204737732656514,
+      "correct": 3264,
+      "total": 3546
+    },
+    "acc_normal_nonsense": {
+      "accuracy": 0.8871968415115623,
+      "correct": 3146,
+      "total": 3546
+    },
+    "acc_inverted_nonsense": {
+      "accuracy": 0.9326001128031585,
+      "correct": 3307,
+      "total": 3546
+    }
+  },
+  "prior_interference_inverted": 0.01212633953750708,
+  "direction_gap_grounded": -0.023124647490129657,
+  "discriminating_only": {
+    "accuracy": 0.890220700152207,
+    "correct": 4679,
+    "total": 5256
+  }
+}

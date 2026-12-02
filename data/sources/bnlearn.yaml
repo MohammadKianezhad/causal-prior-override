@@ -1,0 +1,49 @@
+# =============================================================================
+# bnlearn source configuration (Tier 2 - real expert-validated DAGs).
+#
+# Used when the dataset is generated with `--source bnlearn`. Every grounding
+# produced here is an ARBITRARY-DAG grounding (real node names + explicit edge
+# list) scored via the dynamic query generator.
+#
+# Networks must be downloaded first:
+#   python -m generator.sources.bnlearn --list                # show catalog
+#   python -m generator.sources.bnlearn --download asia       # download one
+#   python -m generator.sources.bnlearn --download-all-small  # all ≤20 nodes
+#   python -m generator.sources.bnlearn --preview             # see what loads
+# =============================================================================
+
+# Where the .bif files live locally (relative to project root).
+data_dir: data/external/bnlearn
+
+# Which networks to load.
+networks:
+  - asia          # 8 nodes, clinical (Lauritzen & Spiegelhalter 1988)
+  - cancer        # 5 nodes, clinical
+  - earthquake    # 5 nodes, everyday
+  - survey        # 6 nodes, behavioral
+  - sachs         # 11 nodes, biological — protein signaling (Sachs 2005)
+  - child         # 20 nodes, clinical
+  # - insurance   # 27 nodes, economic
+  # - alarm       # 37 nodes, clinical
+
+# What to emit from each network. All produce arbitrary-DAG groundings that
+# use dynamically generated, oracle-balanced queries.
+emit_dags:
+
+  # Emit each network as ONE whole-DAG grounding (skipped if it exceeds
+  # max_nodes - large full DAGs make prompts unreadable).
+  full_network:
+    enabled: true
+    max_nodes: 25
+
+  # Emit induced, connected subgraphs at the listed sizes. ADD / REMOVE / EDIT
+  # entries here to control the size spread - these feed the small/medium/large
+  # size-class stratification in the analysis.
+  #   size            : number of nodes in the induced subgraph
+  #   max_per_network : cap of subgraphs of this size drawn from each network
+  #   max_total       : cap across all networks combined
+  induced_subgraphs:
+    - {size: 3,  max_per_network: 6, max_total: 30}
+    - {size: 5,  max_per_network: 4, max_total: 20}
+    - {size: 7,  max_per_network: 3, max_total: 15}
+    - {size: 10, max_per_network: 2, max_total: 10}
